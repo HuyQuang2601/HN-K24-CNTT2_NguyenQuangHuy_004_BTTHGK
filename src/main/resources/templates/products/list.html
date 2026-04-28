@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý sản phẩm</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #f6f8fb;
+            color: #1f2937;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 16px;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .search-box {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+        .search-box input {
+            min-width: 260px;
+        }
+        .search-box input, .search-box button, .search-box a {
+            padding: 8px 10px;
+        }
+        .btn {
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            text-decoration: none;
+            color: #1f2937;
+            display: inline-block;
+            padding: 8px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .btn:hover {
+            background: #f8fafc;
+        }
+        .btn.primary {
+            background: #2563eb;
+            border-color: #2563eb;
+            color: #ffffff;
+        }
+        .btn.primary:hover {
+            background: #1d4ed8;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            border-radius: 8px;
+            border: 1px solid #111111;
+        }
+        th, td {
+            border: 1px solid #111111;
+            padding: 10px;
+            text-align: left;
+            vertical-align: top;
+        }
+        th {
+            white-space: nowrap;
+            background: #60a5fa;
+            color: #111111;
+        }
+        th a {
+            text-decoration: none;
+            color: #111827;
+            font-weight: 600;
+        }
+        tbody tr:nth-child(even) {
+            background: #fffbeb;
+        }
+        .actions {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+        .actions form { margin: 0; }
+        .action-btn {
+            width: 70px;
+            height: 32px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #1f2937;
+            text-decoration: none;
+            cursor: pointer;
+            box-sizing: border-box;
+            font-size: 14px;
+            border-radius: 6px;
+        }
+        .action-btn:hover {
+            background: #f8fafc;
+        }
+        .action-btn.delete {
+            border-color: #fca5a5;
+            color: #b91c1c;
+            background: #fef2f2;
+        }
+        .action-btn.delete:hover {
+            background: #fee2e2;
+        }
+        .empty { margin-top: 10px; color: #6b7280; }
+        .pagination { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+        .alert-error { color: #b91c1c; margin-bottom: 10px; }
+        .desc-cell { max-width: 320px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h2>Quản lý sản phẩm</h2>
+        <a class="btn primary"
+           th:href="@{/products/new(keyword=${keyword},page=${currentPage},sortField=${sortField},sortDir=${sortDir})}">
+            Thêm sản phẩm
+        </a>
+    </div>
+
+    <div class="alert-error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
+    <form class="search-box" th:action="@{/products}" method="get">
+        <input type="text" name="keyword" placeholder="Tìm theo tên hoặc danh mục..." th:value="${keyword}">
+        <input type="hidden" name="sortField" th:value="${sortField}">
+        <input type="hidden" name="sortDir" th:value="${sortDir}">
+        <button type="submit" class="btn">Tìm kiếm</button>
+        <a th:href="@{/products}" class="btn">Đặt lại</a>
+    </form>
+
+    <div th:if="${products.isEmpty()}" class="empty">Chưa có sản phẩm nào trong cửa hàng.</div>
+
+    <table th:if="${!products.isEmpty()}">
+        <thead>
+        <tr>
+            <th>STT</th>
+            <th>
+                <a th:href="@{/products(page=${currentPage},keyword=${keyword},sortField='productName',sortDir=${productNameNextDir})}">
+                    Tên sản phẩm
+                    <span th:if="${sortField == 'productName'}" th:text="${sortDir == 'asc' ? '▲' : '▼'}"></span>
+                </a>
+            </th>
+            <th>Danh mục</th>
+            <th>
+                <a th:href="@{/products(page=${currentPage},keyword=${keyword},sortField='price',sortDir=${priceNextDir})}">
+                    Giá (VNĐ)
+                    <span th:if="${sortField == 'price'}" th:text="${sortDir == 'asc' ? '▲' : '▼'}"></span>
+                </a>
+            </th>
+            <th>
+                <a th:href="@{/products(page=${currentPage},keyword=${keyword},sortField='stock',sortDir=${stockNextDir})}">
+                    Tồn kho
+                    <span th:if="${sortField == 'stock'}" th:text="${sortDir == 'asc' ? '▲' : '▼'}"></span>
+                </a>
+            </th>
+            <th>Mô tả</th>
+            <th>Thao tác</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="product, iter : ${products}">
+            <td th:text="${startIndex + iter.count}"></td>
+            <td th:text="${product.productName}"></td>
+            <td th:text="${product.category}"></td>
+            <td th:text="${#numbers.formatDecimal(product.price, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}"></td>
+            <td th:text="${product.stock}"></td>
+            <td class="desc-cell"
+                th:text="${product.description == null || product.description.isEmpty() ? '' : (#strings.length(product.description) > 80 ? #strings.substring(product.description, 0, 80) + '...' : product.description)}">
+            </td>
+            <td>
+                <div class="actions">
+                    <a class="action-btn"
+                       th:href="@{/products/{id}/edit(id=${product.id},keyword=${keyword},page=${currentPage},sortField=${sortField},sortDir=${sortDir})}">
+                        Sửa
+                    </a>
+                    <form th:action="@{/products/{id}/delete(id=${product.id})}" method="post"
+                          onsubmit="return confirm('Bạn có chắc chắn muốn xóa sản phẩm này?');">
+                        <input type="hidden" name="keyword" th:value="${keyword}">
+                        <input type="hidden" name="page" th:value="${currentPage}">
+                        <input type="hidden" name="sortField" th:value="${sortField}">
+                        <input type="hidden" name="sortDir" th:value="${sortDir}">
+                        <button type="submit" class="action-btn delete">Xóa</button>
+                    </form>
+                </div>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+    <div class="pagination" th:if="${totalPages > 0}">
+        <a class="btn"
+           th:if="${currentPage > 0}"
+           th:href="@{/products(page=${currentPage - 1},keyword=${keyword},sortField=${sortField},sortDir=${sortDir})}">
+            Previous
+        </a>
+        <span class="btn" th:if="${currentPage == 0}">Previous</span>
+        <span th:text="${currentPage + 1 + ' / ' + totalPages}"></span>
+        <a class="btn"
+           th:if="${currentPage + 1 < totalPages}"
+           th:href="@{/products(page=${currentPage + 1},keyword=${keyword},sortField=${sortField},sortDir=${sortDir})}">
+            Next
+        </a>
+        <span class="btn" th:if="${currentPage + 1 >= totalPages}">Next</span>
+    </div>
+</div>
+</body>
+</html>
